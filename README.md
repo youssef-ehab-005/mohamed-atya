@@ -1,27 +1,33 @@
 # Mohamed Attia Academy
 
-منصة مجانية لكورسات اللغة العربية. الواجهة متصلة بمشروع Firebase `mohamed-atya`.
+منصة كورسات اللغة العربية. الواجهة متصلة بمشروع Firebase `mohamed-atya`.
 
 ## الخدمات
-- Firebase Authentication لتسجيل حساب الطالب والدخول بالبريد الإلكتروني.
-- Cloud Firestore لتخزين الكورسات والدروس وصلاحيات المدير.
-- YouTube لاستضافة الفيديوهات وتضمينها داخل الموقع.
-- لا يوجد دفع أو Firebase Storage أو Cloud Functions.
+- Firebase Authentication (Email/Password)
+- Cloud Firestore للكورسات والدروس والطلبات والصلاحيات
+- Firebase Storage لإيصالات التحويل
+- Cloud Functions لاعتماد الدفع ومنح صلاحية الكورس
+- YouTube Unlisted لتضمين الفيديو بعد منح الصلاحية
 
 ## الإعداد
-1. فعّل Authentication > Email/Password.
-2. أنشئ Firestore Database.
-3. انشر قواعد Firestore من ملف `firestore.rules` باستخدام Firebase Console أو Firebase CLI:
-   `firebase deploy --only firestore:rules`
-4. أنشئ حساب المدير من Authentication وخذ UID.
-5. في Firestore أنشئ collection باسم `admins` ووثيقة ID تساوي UID المدير، وأضف `role: "admin"`.
-6. افتح `admin.html` وسجّل الدخول. أضف الكورسات المجانية والدروس وروابط YouTube.
-7. الطالب ينشئ حسابًا مجانيًا ليسمح له الموقع بمشاهدة الدروس.
+1. من Firebase Console فعّل Authentication > Email/Password.
+2. أنشئ Firestore Database بنمط Native وفعّل Storage.
+3. ثبّت Firebase CLI: `npm i -g firebase-tools`
+4. نفّذ `firebase login` ثم `firebase use --add` واختر `mohamed-atya`.
+5. انشر القواعد والدوال: `firebase deploy --only firestore:rules,storage,functions`.
+   نشر Cloud Functions يتطلب خطة Blaze وقد يتطلب تفعيل الفوترة.
+6. أنشئ حساب المدير من واجهة الموقع أولًا، ثم خذ UID من Authentication.
+7. في Firestore أنشئ collection باسم `admins` ووثيقة ID تساوي UID المدير، وأضف `role: "admin"`.
+8. افتح `admin.html` وسجّل الدخول. أضف الكورسات والدروس وأرقام InstaPay وVodafone Cash.
 
-## الوصول للفيديوهات
-- معلومات الدروس العامة موجودة في `lessonsPublic`.
-- روابط الفيديو محفوظة في `lessonsPrivate` ولا يستطيع قراءتها إلا المستخدم المسجل دخوله أو المدير.
-- يفضّل استخدام YouTube Unlisted. لكن أي شخص يمتلك رابط الفيديو غير المدرج يمكنه مشاركته ومشاهدته خارج المنصة؛ هذا ليس DRM ولا يمنع تسجيل الشاشة.
+## سير الدفع
+- الطالب ينشئ حسابًا، يختار كورسًا، ويرفع إيصال التحويل.
+- يظهر الطلب في لوحة الإدارة.
+- بعد التأكد يدويًا من وصول المبلغ، يضغط المدير «اعتماد».
+- Cloud Function تنشئ entitlement للطالب، وعندها فقط يستطيع الموقع قراءة رابط YouTube من `lessonsPrivate`.
 
-## الأمان
-لا تضع مفاتيح Service Account أو كلمات مرور في ملفات الموقع. حماية بيانات Firestore تعتمد على Authentication وSecurity Rules. اختبر بحساب مدير وحساب طالب منفصلين قبل الإنتاج.
+## تنبيه YouTube
+اجعل الفيديو Unlisted وليس Public. غير المدرج لا يظهر عادةً في البحث، لكن من يمتلك الرابط يمكنه مشاركته ومشاهدته خارج المنصة؛ هذا ليس DRM ولا يمنع تسجيل الشاشة.
+
+## مهم
+لا تضع مفاتيح Service Account أو كلمات مرور في ملفات الموقع. Firebase Web API key إعداد عميل عام، والحماية تعتمد على Authentication وSecurity Rules وCloud Functions. اختبر بحساب مدير وحساب طالب منفصلين قبل الإنتاج.
