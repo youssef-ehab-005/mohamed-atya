@@ -15,6 +15,6 @@ service cloud.firestore {
    allow read:if isAdmin() || (signedIn() && resource.data.uid==request.auth.uid);
    allow update,delete:if isAdmin();
   }
-  match /entitlements/{id}{allow read:if isAdmin() || (signedIn() && resource.data.uid==request.auth.uid);allow write:if false;}
+  match /entitlements/{id}{allow read:if isAdmin() || (signedIn() && resource.data.uid==request.auth.uid);allow create,update:if isAdmin();allow delete:if isAdmin();}
  }
 }
