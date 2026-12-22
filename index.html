@@ -1,52 +1,6 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="منصة محمد عطية لتعليم اللغة العربية للمرحلتين الإعدادية والثانوية">
-  <title>محمد عطية | منصة اللغة العربية</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-<header class="site-header">
-  <a class="brand" href="#"><span class="brand-mark">م</span><span><b>محمد عطية</b><small>منصة اللغة العربية</small></span></a>
-  <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة">☰</button>
-  <nav id="mainNav"><a href="#home">الرئيسية</a><a href="#courses">الكورسات</a><a href="#features">مميزاتنا</a><a href="#about">عن المنصة</a></nav>
-  <div class="header-actions"><button class="btn btn-outline" id="loginBtn">تسجيل الدخول</button><a class="btn btn-primary" href="#courses">ابدأ التعلم</a></div>
-</header>
-
-<main>
-<section class="hero" id="home">
-  <div class="hero-content">
-    <span class="eyebrow">رحلتك في اللغة العربية تبدأ هنا</span>
-    <h1>افهم اللغة العربية<br><em>ببساطة وثقة.</em></h1>
-    <p>شرح منظم، تدريبات تفاعلية، ومراجعات تساعدك تتقدم خطوة بخطوة في المرحلة الإعدادية والثانوية.</p>
-    <div class="hero-actions"><a class="btn btn-primary btn-large" href="#courses">استكشف الكورسات <span>←</span></a><a class="text-link" href="#features">اكتشف مميزات المنصة</a></div>
-    <div class="hero-stats"><div><b>إعدادي وثانوي</b><small>مراحل دراسية</small></div><div><b>شرح + تدريب</b><small>طريقة تعلم متكاملة</small></div><div><b>تعلم منظم</b><small>في أي وقت</small></div></div>
-  </div>
-  <div class="hero-visual"><div class="visual-glow"></div><div class="book-card"><div class="book-top">اللغة العربية</div><div class="book-calligraphy">اقرأ<br>وافهم<br>وتفوّق</div><div class="book-bottom">مع الأستاذ محمد عطية</div></div><div class="floating-note note-one">✦ شرح مبسط</div><div class="floating-note note-two">✎ اختبر نفسك</div></div>
-</section>
-
-<section class="section intro" id="features">
-  <div class="section-heading"><span class="eyebrow">لماذا تختار منصتنا؟</span><h2>كل اللي تحتاجه في مكان واحد</h2><p>من أول فهم الدرس لحد التدريب والاستعداد للامتحان.</p></div>
-  <div class="feature-grid">
-    <article class="feature-card"><span class="feature-icon">▤</span><h3>دروس منظمة</h3><p>محتوى مرتب حسب المرحلة والصف والقسم لتوصل للدرس بسهولة.</p></article>
-    <article class="feature-card"><span class="feature-icon">✎</span><h3>تدريبات واختبارات</h3><p>راجع فهمك من خلال تدريبات واختبارات تفاعلية.</p></article>
-    <article class="feature-card"><span class="feature-icon">◷</span><h3>تعلم في أي وقت</h3><p>ارجع للدروس والمراجعات وقت ما تحتاج ومن أي جهاز.</p></article>
-  </div>
-</section>
-
-<section class="section courses-section" id="courses">
-  <div class="section-heading row-heading"><div><span class="eyebrow">ابدأ من هنا</span><h2>الكورسات التعليمية</h2><p>اختار مرحلتك الدراسية وشوف المحتوى المتاح.</p></div><div class="filters"><select id="stageFilter"><option value="all">كل المراحل</option><option value="إعدادي">إعدادي</option><option value="ثانوي">ثانوي</option></select><select id="gradeFilter"><option value="all">كل الصفوف</option></select></div></div>
-  <div class="course-grid" id="courseGrid"><div class="empty-state">جاري تحميل الكورسات...</div></div>
-</section>
-
-<section class="quote-section" id="about"><div class="quote-mark">“</div><h2>اللغة العربية مش مجرد مادة دراسية،<br>دي طريقة تفكير وتعبير.</h2><p>منصة محمد عطية — نتعلم بفهم، ونتقدم بالتدريب.</p></section>
-</main>
-<footer><a class="brand footer-brand" href="#"><span class="brand-mark">م</span><span><b>محمد عطية</b><small>منصة اللغة العربية</small></span></a><p>© <span id="year"></span> منصة محمد عطية. جميع الحقوق محفوظة.</p><a href="admin.html" class="admin-link">لوحة الإدارة</a></footer>
-
-<div class="modal-backdrop" id="loginModal" aria-hidden="true"><div class="modal"><button class="modal-close" id="closeLogin">×</button><span class="eyebrow">أهلاً بيك من جديد</span><h2>تسجيل الدخول</h2><p>واجهة تجريبية لحساب الطالب — يلزم ربط نظام مصادقة حقيقي قبل النشر.</p><form id="loginForm"><label>البريد الإلكتروني<input type="email" required placeholder="name@example.com"></label><label>كلمة المرور<input type="password" required minlength="6" placeholder="••••••••"></label><button class="btn btn-primary full" type="submit">دخول</button></form><div id="loginMessage" class="form-message"></div></div></div>
-<div class="toast" id="toast"></div>
-<script src="app.js"></script>
-</body></html>
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>محمد عطية | منصة اللغة العربية</title><link rel="stylesheet" href="styles.css"></head>
+<body><header class="site-header"><a class="brand" href="#">محمد عطية <small>منصة اللغة العربية</small></a><nav><a href="#courses">الكورسات</a><a href="admin.html">لوحة الإدارة</a></nav><button id="authButton">تسجيل الدخول</button></header>
+<main><section class="hero"><span>رحلتك في اللغة العربية تبدأ هنا</span><h1>افهم اللغة العربية<br>ببساطة وثقة</h1><p>شرح منظم ودروس ومراجعات للمرحلتين الإعدادية والثانوية.</p><button onclick="document.querySelector('#courses').scrollIntoView()">استكشف الكورسات</button></section><section id="courses"><h2>الكورسات التعليمية</h2><div id="courseGrid" class="grid">جاري تحميل الكورسات...</div></section></main>
+<div id="authModal" class="modal hidden"><div class="dialog"><button id="closeModal" class="close">×</button><h2>حساب الطالب</h2><form id="authForm"><label>البريد الإلكتروني<input id="email" type="email" required></label><label>كلمة المرور<input id="password" type="password" minlength="6" required></label><button type="submit">دخول</button></form><button id="registerButton" class="secondary">إنشاء حساب جديد</button><p id="message"></p></div></div>
+<div id="courseModal" class="modal hidden"><div class="dialog wide"><button id="closeCourse" class="close">×</button><div id="courseDetails"></div></div></div><script type="module" src="app.js"></script></body></html>
