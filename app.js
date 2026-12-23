@@ -17,9 +17,10 @@ $("authForm").onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAnd
 $("registerButton").onclick=async()=>{try{await createUserWithEmailAndPassword(auth,$("email").value,$("password").value);$("message").textContent="تم إنشاء الحساب"}catch(err){$("message").textContent="تعذر إنشاء الحساب: "+err.code}};
 $("googleSignIn").onclick=async()=>{try{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:"select_account"});await signInWithPopup(auth,provider);$("message").textContent="تم تسجيل الدخول باستخدام Google";$("authModal").classList.add("hidden");$("accountMenu").classList.add("hidden")}catch(err){console.error(err);$("message").textContent="تعذر تسجيل الدخول عبر Google: "+(err.code||err.message)}};
 $("accountButton").onclick=()=>{const menu=$("accountMenu");menu.classList.toggle("hidden");$("accountButton").setAttribute("aria-expanded",String(!menu.classList.contains("hidden")))};
+$("loginAction").onclick=()=>{$("accountMenu").classList.add("hidden");$("authModal").classList.remove("hidden")};
 $("logoutAction").onclick=async()=>{try{await signOut(auth);$("accountMenu").classList.add("hidden")}catch(err){alert("تعذر تسجيل الخروج: "+err.message)}};
 $("profileAction").onclick=()=>{const u=auth.currentUser;if(u)alert("اسم الطالب: "+(u.displayName||"غير محدد")+"\\nالبريد الإلكتروني: "+(u.email||"غير محدد"));$("accountMenu").classList.add("hidden")};
-onAuthStateChanged(auth,u=>{$("accountName").textContent=u?(u.displayName||u.email||"حساب الطالب"):"حساب الطالب";$("profileAction").classList.toggle("hidden",!u);$("logoutAction").classList.toggle("hidden",!u);$("accountButton").title=u?(u.displayName||u.email):"تسجيل الدخول أو إنشاء حساب";});
+onAuthStateChanged(auth,u=>{$("accountName").textContent=u?(u.displayName||u.email||"حساب الطالب"):"حساب الطالب";$("loginAction").classList.toggle("hidden",!!u);$("profileAction").classList.toggle("hidden",!u);$("logoutAction").classList.toggle("hidden",!u);$("accountButton").title=u?(u.displayName||u.email):"تسجيل الدخول أو إنشاء حساب";});
 document.querySelectorAll("[data-stage]").forEach(b=>b.addEventListener("click",()=>{
  selectedStage=b.dataset.stage;selectedGrade="";
  const grades=selectedStage.includes("الإعدادية")?["الصف الأول الإعدادي","الصف الثاني الإعدادي","الصف الثالث الإعدادي"]:["الصف الأول الثانوي","الصف الثاني الثانوي","الصف الثالث الثانوي"];
