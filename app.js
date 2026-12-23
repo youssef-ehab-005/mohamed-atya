@@ -1,8 +1,8 @@
 import {auth,db,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,collection,getDocs,doc,getDoc,addDoc,query,where,serverTimestamp} from "./firebase-client.js";
-const $=id=>document.getElementById(id);let courses=[],lessons=[],payment={};
+const $=id=>document.getElementById(id);let courses=[],lessons=[],payment={},selectedStage="",selectedGrade="";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function load(){try{const r=await Promise.all([getDocs(collection(db,"courses")),getDocs(collection(db,"lessonsPublic")),getDoc(doc(db,"settings","payment"))]);courses=r[0].docs.map(d=>({id:d.id,...d.data()})).filter(c=>{const stage=String(c.stage||"").replace(/[أإآ]/g,"ا");const subject=String(c.subject||c.section||"").replace(/[أإآ]/g,"ا");return (stage.includes("اعدادي")||stage.includes("ثانوي"))&&subject.includes("عربي")});lessons=r[1].docs.map(d=>({id:d.id,...d.data()}));payment=r[2].exists()?r[2].data():{};render()}catch(e){console.error(e);$("courseGrid").textContent="تعذر تحميل الكورسات. راجع إعداد Firestore."}}
-function render(){$("courseGrid").innerHTML=courses.length?courses.map(c=>'<article class="card"><span class="muted">'+esc(c.stage)+' · '+esc(c.grade)+'</span><h3>'+esc(c.title)+'</h3><p>'+esc(c.description||"")+'</p><b>'+Number(c.price||0)+' جنيه</b><p><button data-course="'+esc(c.id)+'">عرض الكورس</button></p></article>').join(""):"لا توجد كورسات منشورة بعد."}
+function render(){const visible=courses.filter(c=>(!selectedStage||String(c.stage||"").includes(selectedStage))&&(!selectedGrade||String(c.grade||"").replace(/[أإآ]/g,"ا").includes(selectedGrade.replace(/[أإآ]/g,"ا"))));$("courseGrid").innerHTML=visible.length?visible.map(c=>'<article class="card"><span class="muted">'+esc(c.stage)+' · '+esc(c.grade)+'</span><h3>'+esc(c.title)+'</h3><p>'+esc(c.description||"")+'</p><b>'+Number(c.price||0)+' جنيه</b><p><button data-course="'+esc(c.id)+'">عرض الكورس</button></p></article>').join(""):"لا توجد كورسات لهذا الصف حاليًا."}
 function ytId(url){try{const u=new URL(url);if(u.hostname.includes("youtu.be"))return u.pathname.slice(1);if(u.searchParams.get("v"))return u.searchParams.get("v");const m=u.pathname.match(/\/(?:embed|shorts)\/([^/]+)/);return m?m[1]:""}catch{return ""}}
 $("courseGrid").addEventListener("click",async e=>{const b=e.target.closest("[data-course]");if(!b)return;const c=courses.find(x=>x.id===b.dataset.course);if(!c)return;const user=auth.currentUser;let owned=false;if(user){const q=await getDocs(query(collection(db,"entitlements"),where("uid","==",user.uid),where("courseId","==",c.id)));owned=!q.empty}
 let html="<h2>"+esc(c.title)+"</h2><p>"+esc(c.description||"")+"</p><b>السعر: "+Number(c.price||0)+" جنيه</b>";const ls=lessons.filter(l=>l.courseId===c.id);
@@ -14,4 +14,18 @@ $("sendRequest")?.addEventListener("click",async()=>{if(!auth.currentUser){$("re
 $("authButton").onclick=()=>{if(auth.currentUser){signOut(auth);return}$("authModal").classList.remove("hidden")};$("closeModal").onclick=()=>$("authModal").classList.add("hidden");$("closeCourse").onclick=()=>$("courseModal").classList.add("hidden");
 $("authForm").onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value);$("message").textContent="تم تسجيل الدخول";$("authModal").classList.add("hidden")}catch(err){$("message").textContent="تعذر الدخول: "+err.code}};
 $("registerButton").onclick=async()=>{try{await createUserWithEmailAndPassword(auth,$("email").value,$("password").value);$("message").textContent="تم إنشاء الحساب"}catch(err){$("message").textContent="تعذر إنشاء الحساب: "+err.code}};
-onAuthStateChanged(auth,u=>$("authButton").textContent=u?"تسجيل الخروج":"تسجيل الدخول");load();
+onAuthStateChanged(auth,u=>$("authButton").textContent=u?"تسجيل الخروج":"تسجيل الدخول");
+document.querySelectorAll("[data-stage]").forEach(b=>b.addEventListener("click",()=>{
+ selectedStage=b.dataset.stage;selectedGrade="";
+ const grades=selectedStage.includes("الإعدادية")?["الصف الأول الإعدادي","الصف الثاني الإعدادي","الصف الثالث الإعدادي"]:["الصف الأول الثانوي","الصف الثاني الثانوي","الصف الثالث الثانوي"];
+ $("gradeTitle").textContent=selectedStage+" — اختار الصف";
+ $("gradeOptions").innerHTML=grades.map(g=>'<button type="button" class="stage" data-grade="'+g+'"><div class="stage-icon">📚</div><h3>'+g+'</h3><p>عرض كورسات الصف</p></button>').join("");
+ $("gradePicker").classList.remove("hidden");
+ $("gradeOptions").querySelectorAll("[data-grade]").forEach(x=>x.addEventListener("click",()=>{
+  selectedGrade=x.dataset.grade;$("courseGrid").scrollIntoView({behavior:"smooth",block:"start"});render();
+  $("gradeTitle").textContent="كورسات "+selectedGrade;
+ }));
+ $("gradePicker").scrollIntoView({behavior:"smooth",block:"center"});
+}));
+$("changeStage").onclick=()=>{$("gradePicker").classList.add("hidden");selectedStage="";selectedGrade="";render()};
+load();
