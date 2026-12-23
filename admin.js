@@ -15,7 +15,7 @@ async function loadApprovedRequests(){
  if(s.empty){$("approvedRequests").textContent="لا توجد طلبات دفع مؤكدة حتى الآن.";return}
  $("approvedRequests").innerHTML=s.docs.map(d=>{
   const x=d.data();
-  return '<div class="row"><b>'+esc(x.email||x.uid)+'</b> — '+esc(x.courseTitle)+' — '+Number(x.amount||0)+' جنيه <span class="pill">تم التأكيد</span> <a href="#" data-approved-receipt="'+esc(x.receiptPath||"")+'">عرض صورة الإيصال</a></div>';
+  return '<div class="row"><b>'+esc(x.email||x.uid)+'</b> — '+esc(x.courseTitle)+' — '+Number(x.amount||0)+' جنيه <span class="pill">تم التأكيد</span> <a href="#" data-approved-receipt="'+esc(x.receiptPath||"")+'">عرض صورة الإيصال</a> <button data-delete-approved="'+d.id+'">حذف</button></div>';
  }).join("");
  $("approvedRequests").querySelectorAll("[data-approved-receipt]").forEach(a=>a.onclick=async e=>{
   e.preventDefault();a.textContent="جارٍ فتح الإيصال...";
@@ -25,6 +25,11 @@ async function loadApprovedRequests(){
    const result=await response.json();if(!response.ok)throw new Error(result.error||"تعذر فتح الإيصال");
    const preview=document.createElement("img");preview.src=result.url;preview.alt="إيصال الدفع";preview.style.cssText="display:block;max-width:100%;max-height:420px;object-fit:contain;margin:14px 0;border:1px solid #e5eee9;border-radius:12px;background:#fff";a.parentElement.appendChild(preview);a.textContent="تم عرض الإيصال";
   }catch(err){a.textContent="إعادة المحاولة";alert("تعذر فتح الإيصال: "+err.message)}
+ });
+ $("approvedRequests").querySelectorAll("[data-delete-approved]").forEach(b=>b.onclick=async()=>{
+  if(!confirm("هل تريد حذف طلب الدفع المؤكد نهائيًا؟"))return;
+  try{await deleteDoc(doc(db,"paymentRequests",b.dataset.deleteApproved));loadApprovedRequests()}
+  catch(err){alert("تعذر حذف الطلب: "+err.message)}
  });
 }
 
