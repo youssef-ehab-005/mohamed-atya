@@ -1,6 +1,6 @@
 const SUPABASE_URL=process.env.SUPABASE_URL;
 const SUPABASE_SECRET_KEY=process.env.SUPABASE_SECRET_KEY;
-const BUCKET="lesson-files";
+const BUCKET="Lesson-files";
 const MAX_SIZE=8*1024*1024;
 const TYPES=new Set(["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","image/jpeg","image/png","image/webp"]);
 async function getFirebaseUser(req){
