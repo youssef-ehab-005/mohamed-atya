@@ -4,6 +4,7 @@ service cloud.firestore {
   function signedIn(){return request.auth != null;}
   function isAdmin(){return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));}
   function ownsCourse(courseId){return signedIn() && exists(/databases/$(database)/documents/entitlements/$(request.auth.uid + '_' + courseId));}
+  match /studentProfiles/{uid}{allow read,write:if signedIn() && request.auth.uid==uid;}
   match /admins/{uid}{allow read:if signedIn() && request.auth.uid==uid;allow write:if false;}
   match /courses/{id}{allow read:if true;allow write:if isAdmin();}
   match /lessonsPublic/{id}{allow read:if true;allow write:if isAdmin();}
