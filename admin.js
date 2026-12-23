@@ -1,12 +1,36 @@
-import {auth,db,onAuthStateChanged,signInWithEmailAndPassword,signOut,collection,getDocs,doc,getDoc,setDoc,deleteDoc,query,where,updateDoc,serverTimestamp} from "./firebase-client.js";
+import {auth,db,onAuthStateChanged,signInWithEmailAndPassword,signOut,collection,getDocs,doc,getDoc,setDoc,deleteDoc,query,where,updateDoc,serverTimestamp,storage,ref,uploadBytes,deleteObject} from "./firebase-client.js";
 const $=id=>document.getElementById(id);const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 $("adminLoginForm").onsubmit=async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$("adminEmail").value,$("adminPassword").value)}catch(err){$("adminMessage").textContent="فشل الدخول: "+err.code}};
-onAuthStateChanged(auth,async u=>{if(!u){$("adminLogin").classList.remove("hidden");$("adminApp").classList.add("hidden");return}const a=await getDoc(doc(db,"admins",u.uid));if(!a.exists()){$("adminMessage").textContent="الحساب ليس مديرًا.";await signOut(auth);return}$("adminLogin").classList.add("hidden");$("adminApp").classList.remove("hidden");loadSettings();loadCourses();loadRequests();loadApprovedRequests()});
+onAuthStateChanged(auth,async u=>{if(!u){$("adminLogin").classList.remove("hidden");$("adminApp").classList.add("hidden");return}const a=await getDoc(doc(db,"admins",u.uid));if(!a.exists()){$("adminMessage").textContent="الحساب ليس مديرًا.";await signOut(auth);return}$("adminLogin").classList.add("hidden");$("adminApp").classList.remove("hidden");loadSettings();loadCourses();loadLessonFiles();loadRequests();loadApprovedRequests()});
 async function loadSettings(){const s=await getDoc(doc(db,"settings","payment"));if(s.exists()){const p=s.data();$("instapay").value=p.instapay||"";$("vodafone").value=p.vodafoneCash||"";$("instructions").value=p.instructions||""}}
 $("savePayment").onclick=async()=>{try{await setDoc(doc(db,"settings","payment"),{instapay:$("instapay").value.trim(),vodafoneCash:$("vodafone").value.trim(),instructions:$("instructions").value.trim()},{merge:true});alert("تم حفظ الإعدادات")}catch(e){alert("تعذر الحفظ: "+e.message)}};
 $("courseForm").onsubmit=async e=>{e.preventDefault();const id=String(Date.now());const c={title:$("courseTitle").value.trim(),stage:$("courseStage").value.trim(),grade:$("courseGrade").value.trim(),section:$("courseSection").value.trim(),description:$("courseDescription").value.trim(),price:Number($("coursePrice").value)||0};await setDoc(doc(db,"courses",id),c);e.target.reset();loadCourses()};
 async function loadCourses(){const s=await getDocs(collection(db,"courses"));const cs=s.docs.map(d=>({id:d.id,...d.data()}));$("lessonCourse").innerHTML=cs.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title)+"</option>").join("");$("adminCourses").innerHTML=cs.map(c=>'<p class="row">'+esc(c.title)+" — "+Number(c.price||0)+' جنيه <button data-del="'+esc(c.id)+'">حذف</button></p>').join("")||"لا توجد كورسات";$("adminCourses").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(confirm("حذف الكورس؟")){await deleteDoc(doc(db,"courses",b.dataset.del));loadCourses()}})}
-$("lessonForm").onsubmit=async e=>{e.preventDefault();const id=String(Date.now()),courseId=$("lessonCourse").value,url=$("lessonUrl").value.trim();if(!/(youtube\.com\/(watch\?v=|embed\/|shorts\/)|youtu\.be\/)/i.test(url)){alert("أدخل رابط YouTube صحيحًا");return}await setDoc(doc(db,"lessonsPublic",id),{courseId,title:$("lessonTitle").value.trim(),description:$("lessonDescription").value.trim()});await setDoc(doc(db,"lessonsPrivate",id),{courseId,videoUrl:url});e.target.reset();alert("تم حفظ الدرس")};
+
+async function putLessonFile(lessonId,file){
+ if(!file)return null;
+ const ok=["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","image/jpeg","image/png","image/webp"];
+ if(!ok.includes(file.type))throw new Error("نوع الملف غير مدعوم. استخدم PDF أو Word أو صورة.");
+ if(file.size>8*1024*1024)throw new Error("الحد الأقصى 8 ميجابايت.");
+ const name=file.name.replace(/[^a-zA-Z0-9._-]/g,"_"),path="lesson-files/"+lessonId+"/"+Date.now()+"_"+name;
+ await uploadBytes(ref(storage,path),file,{contentType:file.type});
+ return {filePath:path,fileName:file.name,fileType:file.type,fileSize:file.size};
+}
+$("lessonForm").onsubmit=async e=>{
+ e.preventDefault();const id=String(Date.now()),courseId=$("lessonCourse").value,url=$("lessonUrl").value.trim();
+ if(!/(youtube\.com\/(watch\?v=|embed\/|shorts\/)|youtu\.be\/)/i.test(url)){alert("أدخل رابط YouTube صحيحًا");return}
+ try{const attachment=await putLessonFile(id,$("lessonFile").files[0]);await setDoc(doc(db,"lessonsPublic",id),{courseId,title:$("lessonTitle").value.trim(),description:$("lessonDescription").value.trim()});await setDoc(doc(db,"lessonsPrivate",id),{courseId,videoUrl:url,...(attachment||{})});e.target.reset();alert("تم حفظ الدرس"+(attachment?" مع الملف":""));loadLessonFiles()}catch(err){alert("تعذر حفظ الدرس: "+err.message)}
+};
+async function loadLessonFiles(){
+ try{
+  const [pub,priv]=await Promise.all([getDocs(collection(db,"lessonsPublic")),getDocs(collection(db,"lessonsPrivate"))]);
+  const privateById=new Map(priv.docs.map(d=>[d.id,d.data()]));
+  $("lessonFiles").innerHTML=pub.docs.map(d=>{const p=privateById.get(d.id)||{};return '<div class="row"><b>'+esc(d.data().title||"درس")+'</b><p>'+(p.fileName?"📎 "+esc(p.fileName)+" ("+(Number(p.fileSize||0)/1048576).toFixed(2)+" MB)":"لا يوجد ملف مرفق")+'</p><label>رفع أو استبدال الملف<input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" data-upload-lesson="'+esc(d.id)+'"></label>'+(p.filePath?'<button class="btn outline" data-remove-lesson-file="'+esc(d.id)+'">حذف الملف</button>':"")+'</div>'}).join("")||"لا توجد دروس.";
+  $("lessonFiles").querySelectorAll("[data-upload-lesson]").forEach(input=>input.onchange=async()=>{const file=input.files[0];if(!file)return;try{const id=input.dataset.uploadLesson,p=privateById.get(id)||{},f=await putLessonFile(id,file);if(p.filePath)await deleteObject(ref(storage,p.filePath));await updateDoc(doc(db,"lessonsPrivate",id),f);alert("تم رفع الملف.");loadLessonFiles()}catch(err){alert("تعذر رفع الملف: "+err.message)}});
+  $("lessonFiles").querySelectorAll("[data-remove-lesson-file]").forEach(btn=>btn.onclick=async()=>{if(!confirm("حذف ملف الدرس؟"))return;try{const p=privateById.get(btn.dataset.removeLessonFile);if(p?.filePath)await deleteObject(ref(storage,p.filePath));await updateDoc(doc(db,"lessonsPrivate",btn.dataset.removeLessonFile),{filePath:"",fileName:"",fileType:"",fileSize:0});loadLessonFiles()}catch(err){alert("تعذر حذف الملف: "+err.message)}});
+ }catch(err){$("lessonFiles").textContent="تعذر تحميل الدروس: "+err.message}
+}
+$("refreshLessonFiles").onclick=loadLessonFiles;
 $("refreshRequests").onclick=loadRequests;
 
 $("refreshApprovedRequests").onclick=loadApprovedRequests;
