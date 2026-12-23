@@ -52,3 +52,5 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({error:"upload_failed"});
   }
 };
+
+module.exports.config = { api: { bodyParser: false } };
