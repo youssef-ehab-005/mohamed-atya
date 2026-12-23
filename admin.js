@@ -23,7 +23,7 @@ async function loadApprovedRequests(){
    const token=await auth.currentUser.getIdToken(true);
    const response=await fetch("/api/receipt-url",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({path:a.dataset.approvedReceipt})});
    const result=await response.json();if(!response.ok)throw new Error(result.error||"تعذر فتح الإيصال");
-   window.open(result.url,"_blank","noopener,noreferrer");a.textContent="عرض صورة الإيصال";
+   const preview=document.createElement("img");preview.src=result.url;preview.alt="إيصال الدفع";preview.style.cssText="display:block;max-width:100%;max-height:420px;object-fit:contain;margin:14px 0;border:1px solid #e5eee9;border-radius:12px;background:#fff";a.parentElement.appendChild(preview);a.textContent="تم عرض الإيصال";
   }catch(err){a.textContent="إعادة المحاولة";alert("تعذر فتح الإيصال: "+err.message)}
  });
 }
