@@ -1,0 +1,50 @@
+const FIREBASE_API_KEY = "AIzaSyAooCQqdHz6f1RlQoM3KqLUFxCjeL-933";
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
+
+async function getFirebaseUser(req) {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!token) return null;
+  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`, {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({idToken:token})
+  });
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data.users && data.users[0] ? data.users[0] : null;
+}
+
+module.exports = async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).json({error:"method_not_allowed"});
+  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) return res.status(500).json({error:"storage_not_configured"});
+  const user = await getFirebaseUser(req);
+  if (!user) return res.status(401).json({error:"unauthorized"});
+  const path = String((req.body || {}).path || "");
+  if (!path || path.includes("..") || path.startsWith("/") || !path.startsWith(user.localId + "/")) {
+    return res.status(400).json({error:"invalid_path"});
+  }
+  try {
+    const adminCheck = await fetch(`https://firestore.googleapis.com/v1/projects/mohamed-atya/databases/(default)/documents/admins/${encodeURIComponent(user.localId)}`, {
+      headers:{Authorization:`Bearer ${req.headers.authorization.slice(7)}`}
+    });
+    if (!adminCheck.ok) return res.status(403).json({error:"admin_only"});
+    const signed = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/payment-receipts/${path.split("/").map(encodeURIComponent).join("/")}`, {
+      method:"POST",
+      headers:{"apikey":SUPABASE_SECRET_KEY,"Authorization":`Bearer ${SUPABASE_SECRET_KEY}`,"Content-Type":"application/json"},
+      body:JSON.stringify({expiresIn:60})
+    });
+    if (!signed.ok) {
+      const detail = await signed.text();
+      console.error("Supabase signed URL failed", signed.status, detail);
+      return res.status(502).json({error:"signed_url_failed"});
+    }
+    const data = await signed.json();
+    const signedURL = data.signedURL || data.signedUrl;
+    if (!signedURL) return res.status(502).json({error:"signed_url_missing"});
+    const url = signedURL.startsWith("http") ? signedURL : SUPABASE_URL + (signedURL.startsWith("/storage/v1") ? signedURL : "/storage/v1" + signedURL);
+    return res.status(200).json({url});
+  } catch (error) {
+    console.error("Receipt URL error", error);
+    return res.status(500).json({error:"receipt_url_failed"});
+  }
+};
