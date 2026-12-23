@@ -8,14 +8,29 @@ async function getFirebaseUser(req) {
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) return null;
-  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`, {
-    method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({idToken:token})
-  });
-  if (!response.ok) return null;
-  const data = await response.json();
-  return data.users && data.users[0] ? data.users[0] : null;
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const jwtHeader = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    if (!jwtHeader.kid || jwtHeader.alg !== "RS256") return null;
+    const certResponse = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+    if (!certResponse.ok) return null;
+    const jwks = await certResponse.json();
+    const jwk = (jwks.keys || []).find(k => k.kid === jwtHeader.kid);
+    if (!jwk) return null;
+    const publicKey = require("crypto").createPublicKey({key:jwk, format:"jwk"});
+    const valid = require("crypto").verify("RSA-SHA256", Buffer.from(parts[0]+"."+parts[1]), publicKey, Buffer.from(parts[2], "base64url"));
+    const now = Math.floor(Date.now()/1000);
+    if (!valid || claims.aud !== "mohamed-atya" || claims.iss !== "https://securetoken.google.com/mohamed-atya" ||
+        !claims.sub || claims.sub.length > 128 || !claims.exp || claims.exp <= now ||
+        !claims.iat || claims.iat > now + 60) return null;
+    return {localId:claims.sub, email:claims.email || ""};
+  } catch (error) {
+    console.error("Firebase token verification failed", error.message);
+    return null;
+  }
 }
-
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({error:"method_not_allowed"});
   if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) return res.status(500).json({error:"storage_not_configured"});
