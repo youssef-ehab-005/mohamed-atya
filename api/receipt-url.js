@@ -35,14 +35,20 @@ module.exports = async function handler(req, res) {
   const user = await getFirebaseUser(req);
   if (!user) return res.status(401).json({error:"unauthorized"});
   const path = String((req.body || {}).path || "");
-  if (!path || path.includes("..") || path.startsWith("/") || !path.startsWith(user.localId + "/")) {
+  const parts = path.split("/");
+  if (!path || path.includes("..") || path.startsWith("/") || parts.length !== 2 ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(parts[0]) || !/^[A-Za-z0-9._-]{1,180}$/.test(parts[1])) {
     return res.status(400).json({error:"invalid_path"});
   }
   try {
     const adminCheck = await fetch(`https://firestore.googleapis.com/v1/projects/mohamed-atya/databases/(default)/documents/admins/${encodeURIComponent(user.localId)}`, {
       headers:{Authorization:`Bearer ${req.headers.authorization.slice(7)}`}
     });
-    if (!adminCheck.ok) return res.status(403).json({error:"admin_only"});
+    if (adminCheck.status === 404 || adminCheck.status === 403) return res.status(403).json({error:"admin_only"});
+    if (!adminCheck.ok) {
+      console.error("Admin role lookup failed", adminCheck.status, await adminCheck.text());
+      return res.status(502).json({error:"admin_check_failed"});
+    }
     const signed = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/payment-receipts/${path.split("/").map(encodeURIComponent).join("/")}`, {
       method:"POST",
       headers:{"apikey":SUPABASE_SECRET_KEY,"Authorization":`Bearer ${SUPABASE_SECRET_KEY}`,"Content-Type":"application/json"},
